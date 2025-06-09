@@ -23,5 +23,6 @@
   },
   "npmConfig": {
     "legacy-peer-deps": true
-  }
+  },
+  "buildCommand": "npm install --legacy-peer-deps && npm run build"
 }
