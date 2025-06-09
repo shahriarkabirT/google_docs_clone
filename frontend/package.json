@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "clean": "rm -rf node_modules package-lock.json && npm install"
   },
   "dependencies": {
     "jodit-react": "^5.2.19",
@@ -19,5 +20,8 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "tailwindcss": "^4"
+  },
+  "npmConfig": {
+    "legacy-peer-deps": true
   }
 }
