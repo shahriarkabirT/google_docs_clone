@@ -59,7 +59,7 @@ mongoose.connect(process.env.MONGO_URI)
 
 // ✅ Health Check Route
 app.get("/", (req, res) => {
-  res.send('GONOSVMC Backend is running!');
+  res.send('Backend is running!');
 });
 
 app.use("/api/auth", authRoutes);
