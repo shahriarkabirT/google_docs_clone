@@ -126,8 +126,8 @@ export default function Home() {
   if (loading) return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-100 to-indigo-200 p-4">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-blue-100 p-6">
+    <div className="fixed inset-0 min-h-screen min-w-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-200 z-50">
+      <div className="w-full h-full max-w-none max-h-none bg-white rounded-none shadow-none border-none p-0 flex flex-col">
         <div className="flex items-center justify-between mb-4">
           <input
             className="text-2xl font-bold text-blue-700 bg-transparent border-b border-blue-200 focus:outline-none focus:border-blue-500 flex-1"
