@@ -23,7 +23,7 @@ const allowedOrigins = [
   'http://localhost:3000',
   'http://103.191.51.232:3000',
   'http://103.191.51.232',
-  'https://shahriarkabir.xyz',
+  'https://google-docs-clone-nine-sable.vercel.app',
 ];
 
 const corsOptions = {
