@@ -1,9 +1,7 @@
 "use client"
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { io } from "socket.io-client";
-import { createDocument, getProfile } from "../utils/api";
+import { useEffect, useState } from "react";
 
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
 
@@ -12,229 +10,82 @@ const SOCKET_URL = API_URL?.replace(/\/api.*/, "");
 
 export default function Home() {
   const router = useRouter();
-  const [user, setUser] = useState(null);
-  const [doc, setDoc] = useState(null);
-  const [content, setContent] = useState("");
-  const [title, setTitle] = useState("");
-  const [onlineUsers, setOnlineUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [shareEmail, setShareEmail] = useState("");
-  const [sharePermission, setSharePermission] = useState("viewer");
-  const [shareMsg, setShareMsg] = useState("");
-  const socketRef = useRef(null);
-  const editorRef = useRef(null);
-  const saveTimeout = useRef(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  // On mount, create a new document and join its room
   useEffect(() => {
-    async function init() {
-      const profile = await getProfile();
-      if (profile.error || profile.message === "User not found") {
-        router.push("/login");
-        return;
-      }
-      setUser(profile);
-      // Create a new document for the landing page
-      const res = await createDocument({ title: "Untitled Document" });
-      setDoc(res);
-      setTitle(res.title);
-      setContent(res.content || "");
-      setLoading(false);
+    // Check for JWT token in localStorage
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      setIsLoggedIn(!!token);
     }
-    init();
-    // eslint-disable-next-line
   }, []);
 
-  // Setup Socket.IO
-  useEffect(() => {
-    if (!user || !doc?._id) return;
-    const socket = io(SOCKET_URL, { transports: ["websocket"] });
-    socketRef.current = socket;
-    socket.emit("join-doc", { docId: doc._id, user });
-    socket.on("doc-update", (newContent) => {
-      setContent(newContent);
-    });
-    socket.on("presence", (users) => {
-      setOnlineUsers(users);
-    });
-    return () => {
-      socket.emit("leave-doc", { docId: doc._id, userId: user._id });
-      socket.disconnect();
-    };
-  }, [user, doc?._id]);
-
-  // Handle content change and broadcast
-  const handleContentChange = (newContent) => {
-    setContent(newContent);
-    if (socketRef.current) {
-      socketRef.current.emit("doc-update", { docId: doc._id, content: newContent });
-    }
-    // Auto-save to backend (debounced)
-    if (saveTimeout.current) clearTimeout(saveTimeout.current);
-    saveTimeout.current = setTimeout(async () => {
-      const token = localStorage.getItem("token");
-      await fetch(`${API_URL}/api/docs/${doc._id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ content: newContent })
-      });
-    }, 1000);
-  };
-
-  // Share document handler
-  const handleShare = async (e) => {
-    e.preventDefault();
-    setShareMsg("");
-    if (!shareEmail.trim()) return;
-    const token = localStorage.getItem("token");
-    const res = await fetch(`${API_URL}/api/docs/${doc._id}/share`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify({ email: shareEmail, permission: sharePermission })
-    });
-    const data = await res.json();
-    if (data.error || data.message === "User not found") {
-      setShareMsg(data.error || data.message);
-    } else {
-      setShareMsg("Document shared!");
-      setShareEmail("");
-      setDoc(data); // Update doc with latest from backend
-    }
-  };
-
-  // Remove shared email/user handler
-  const handleRemoveShared = async (email) => {
-    const token = localStorage.getItem("token");
-    const res = await fetch(`${API_URL}/api/docs/${doc._id}/unshare`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify({ email })
-    });
-    const data = await res.json();
-    setDoc(data); // Update doc with latest from backend
-  };
-
-  if (loading) return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
-
   return (
-    <div className="fixed inset-0 min-h-screen min-w-full flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-200 z-50">
-      <div className="w-full h-full max-w-none max-h-none bg-white rounded-none shadow-none border-none p-0 flex flex-col">
-        <div className="flex items-center justify-between mb-4">
-          <input
-            className="text-2xl font-bold text-blue-700 bg-transparent border-b border-blue-200 focus:outline-none focus:border-blue-500 flex-1"
-            value={title}
-            onChange={e => setTitle(e.target.value)}
-            onBlur={async () => {
-              if (title !== doc.title) {
-                const token = localStorage.getItem("token");
-                await fetch(`${API_URL}/api/docs/${doc._id}`, {
-                  method: "PUT",
-                  headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {})
-                  },
-                  body: JSON.stringify({ title })
-                });
-              }
-            }}
-          />
-          <div className="flex items-center gap-2 ml-4">
-            {onlineUsers.map(u => (
-              <img
-                key={u._id}
-                src={u.avatar ? `${API_URL}${u.avatar}` : "/file.svg"}
-                alt={u.fullName}
-                title={u.fullName}
-                className="w-8 h-8 rounded-full border-2 border-blue-300"
-              />
-            ))}
+    <div className="fixed inset-0 bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 z-50">
+      <div className="w-full h-full flex flex-col">
+        {/* Header */}
+        <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 shadow-sm">
+          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <img src="/file.svg" alt="Docs Logo" className="w-8 h-8" />
+              <span className="text-2xl font-bold text-blue-700 tracking-tight">DocuCollab</span>
+            </div>
+            <div className="flex items-center space-x-4">
+              {isLoggedIn ? (
+                <button onClick={() => router.push('/dashboard')} className="px-5 py-2 rounded-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg transition">Go to Dashboard</button>
+              ) : (
+                <>
+                  <button onClick={() => router.push('/login')} className="px-5 py-2 rounded-lg font-semibold text-blue-700 hover:bg-blue-50 transition">Login</button>
+                  <button onClick={() => router.push('/register')} className="px-5 py-2 rounded-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg transition">Get Started</button>
+                </>
+              )}
+            </div>
           </div>
         </div>
-        {/* Share UI: Only show for owner */}
-        {doc && user && doc.owner === user._id && (
-          <form onSubmit={handleShare} className="flex gap-2 mb-4 items-center">
-            <input
-              type="email"
-              value={shareEmail}
-              onChange={e => setShareEmail(e.target.value)}
-              placeholder="Share with email"
-              className="border border-blue-200 p-2 rounded-lg focus:outline-none text-black focus:ring-2 focus:ring-blue-400"
-              required
-            />
-            <select
-              value={sharePermission}
-              onChange={e => setSharePermission(e.target.value)}
-              className="border text-black border-blue-200 p-2 rounded-lg"
-            >
-              <option value="viewer">Viewer</option>
-              <option value="editor">Editor</option>
-            </select>
-            <button
-              type="submit"
-              className="bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition"
-            >Share</button>
-            {shareMsg && <span className="ml-2 text-sm text-green-600">{shareMsg}</span>}
-          </form>
-        )}
-        <JoditEditor
-          ref={editorRef}
-          value={content}
-          config={{
-            readonly: doc && user && doc.owner !== user._id && !doc.sharedWith?.some(s => (s.user === user._id || s.email === user.email) && s.permission === "editor"),
-            height: 400,
-            style: { color: 'black' },
-            defaultLineHeight: 1.5,
-            defaultFontSize: '16px',
-            defaultFont: 'inherit',
-            toolbarSticky: false,
-            toolbarAdaptive: false,
-            showCharsCounter: false,
-            showWordsCounter: false,
-            showStatusbar: false,
-            placeholder: "Start typing...",
-          }}
-          onBlur={handleContentChange}
-        />
-        {/* Shared With section */}
-        {doc?.sharedWith?.length > 0 && (
-          <div className="mt-6 bg-blue-50 rounded-lg p-4">
-            <h4 className="text-blue-700 font-semibold mb-2">Shared With:</h4>
-            <ul className="space-y-1">
-              {doc.sharedWith.map((s, i) => (
-                <li key={i} className="text-blue-900 text-sm flex items-center gap-2">
-                  <span className="material-icons text-blue-400 text-base">person</span>
-                  {s.userName ? (
-                    <span>{s.userName} <span className="text-gray-500">({s.email})</span></span>
-                  ) : (
-                    <span>{s.email}</span>
-                  )}
-                  <span className="ml-2 text-xs text-gray-500">({s.permission})</span>
-                  <button
-                    onClick={() => handleRemoveShared(s.email)}
-                    className="ml-2 text-xs text-red-500 hover:underline"
-                  >Remove</button>
+        {/* Main Content */}
+        <div className="flex flex-1 overflow-hidden">
+          {/* Sidebar */}
+          <aside className="w-80 bg-white/60 backdrop-blur-sm border-r border-slate-200/60 flex flex-col justify-between p-8 hidden md:flex">
+            <div>
+              <h2 className="text-xl font-bold text-blue-700 mb-6">Why DocuCollab?</h2>
+              <ul className="space-y-6 text-slate-700">
+                <li className="flex items-start space-x-3">
+                  <svg className="w-6 h-6 text-indigo-500 mt-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                  <span>Real-time collaborative editing</span>
                 </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {/* Workspace section link */}
-        <div className="mt-8 text-center text-black">
-          <button
-            onClick={() => router.push("/dashboard")}
-            className="text-blue-600 text-black underline hover:text-blue-800 font-semibold"
-          >
-            Go to My Workspace
-          </button>
+                <li className="flex items-start space-x-3">
+                  <svg className="w-6 h-6 text-indigo-500 mt-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2a4 4 0 014-4h4" /></svg>
+                  <span>Share docs with granular permissions</span>
+                </li>
+                <li className="flex items-start space-x-3">
+                  <svg className="w-6 h-6 text-indigo-500 mt-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3" /></svg>
+                  <span>Google & Email login, secure JWT auth</span>
+                </li>
+                <li className="flex items-start space-x-3">
+                  <svg className="w-6 h-6 text-indigo-500 mt-1" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 7v4a1 1 0 001 1h3m10 0h3a1 1 0 001-1V7" /></svg>
+                  <span>Modern, distraction-free UI</span>
+                </li>
+              </ul>
+            </div>
+            <div className="text-xs text-slate-400 mt-8">© {new Date().getFullYear()} DocuCollab</div>
+          </aside>
+          {/* Main Hero Section */}
+          <main className="flex-1 flex flex-col items-center justify-center px-6 py-12">
+            <div className="max-w-2xl w-full text-center">
+              <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 leading-tight">
+                Collaborate on documents <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">in real time</span>
+              </h1>
+              <p className="text-lg text-slate-600 mb-8">
+                Create, edit, and share documents with anyone. Experience seamless real-time collaboration, robust permission management, and a beautiful, modern interface—free forever.
+              </p>
+              <button onClick={() => router.push('/register')} className="px-8 py-4 rounded-xl font-bold text-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg hover:from-blue-700 hover:to-indigo-700 transition mb-4">
+                Get Started Free
+              </button>
+              <div className="flex justify-center mt-8">
+                <img src="/window.svg" alt="App preview" className="rounded-2xl shadow-xl border border-slate-200 w-full max-w-md" />
+              </div>
+            </div>
+          </main>
         </div>
       </div>
     </div>
