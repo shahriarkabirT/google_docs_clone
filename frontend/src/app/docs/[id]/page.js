@@ -23,6 +23,7 @@ export default function DocEditorPage() {
   const [shareEmail, setShareEmail] = useState("");
   const [sharePermission, setSharePermission] = useState("viewer");
   const [shareMsg, setShareMsg] = useState("");
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const socketRef = useRef(null);
   const editorRef = useRef(null);
   const saveTimeout = useRef(null);
@@ -133,12 +134,12 @@ export default function DocEditorPage() {
       <div className="w-full h-full flex flex-col">
         {/* Header Section */}
         <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200/60 shadow-sm">
-          <div className="max-w-7xl mx-auto px-6 py-4">
-            <div className="flex items-center text-black justify-between">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 sm:py-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-2 sm:space-y-0">
               {/* Title Input */}
-              <div className="flex-1 mr-8 text-black">
+              <div className="flex-1 w-full sm:mr-8 text-black">
                 <input
-                  className="w-full text-3xl text-black font-bold  bg-transparent border-none outline-none focus:text-black-700 transition-colors placeholder-black"
+                  className="w-full text-xl sm:text-3xl text-black font-bold bg-transparent border-none outline-none focus:text-black-700 transition-colors placeholder-black"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   onBlur={async () => {
@@ -158,34 +159,48 @@ export default function DocEditorPage() {
                 />
               </div>
 
-              {/* Online Users */}
-              <div className="flex items-center">
-                {onlineUsers.length > 0 && (
-                  <div className="flex items-center space-x-2 mr-4">
-                    <div className="flex -space-x-2">
-                      {onlineUsers.slice(0, 3).map(u => (
-                        <div key={u._id} className="relative group">
-                          <img
-                            src={u.avatar ? `${API_URL}${u.avatar}` : "/file.svg"}
-                            alt={u.fullName}
-                            className="w-10 h-10 rounded-full border-3 border-white shadow-lg ring-2 ring-blue-100 transition-transform hover:scale-110"
-                          />
-                          <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-xs px-2 py-1 rounded-lg whitespace-nowrap z-10">
-                            {u.fullName}
+              <div className="flex items-center w-full sm:w-auto justify-between sm:justify-end space-x-4">
+                {/* Online Users */}
+                <div className="flex items-center">
+                  {onlineUsers.length > 0 && (
+                    <div className="flex items-center space-x-2">
+                      <div className="flex -space-x-2">
+                        {onlineUsers.slice(0, 3).map(u => (
+                          <div key={u._id} className="relative group">
+                            <img
+                              src={u.avatar ? `${API_URL}${u.avatar}` : "/file.svg"}
+                              alt={u.fullName}
+                              className="w-8 sm:w-10 h-8 sm:h-10 rounded-full border-3 border-white shadow-lg ring-2 ring-blue-100 transition-transform hover:scale-110"
+                            />
+                            <div className="absolute -top-12 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-xs px-2 py-1 rounded-lg whitespace-nowrap z-10">
+                              {u.fullName}
+                            </div>
                           </div>
-                        </div>
-                      ))}
-                      {onlineUsers.length > 3 && (
-                        <div className="w-10 h-10 rounded-full border-3 border-white shadow-lg ring-2 ring-blue-100 bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold">
-                          +{onlineUsers.length - 3}
-                        </div>
-                      )}
+                        ))}
+                        {onlineUsers.length > 3 && (
+                          <div className="w-8 sm:w-10 h-8 sm:h-10 rounded-full border-3 border-white shadow-lg ring-2 ring-blue-100 bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold">
+                            +{onlineUsers.length - 3}
+                          </div>
+                        )}
+                      </div>
+                      <div className="hidden sm:flex items-center space-x-1 text-sm text-slate-600">
+                        <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span className="font-medium">{onlineUsers.length} online</span>
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-1 text-sm text-slate-600">
-                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                      <span className="font-medium">{onlineUsers.length} online</span>
-                    </div>
-                  </div>
+                  )}
+                </div>
+
+                {/* Share Button (Mobile) */}
+                {doc && user && doc.owner === user._id && (
+                  <button
+                    onClick={() => setIsSidebarOpen(true)}
+                    className="sm:hidden px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+                    </svg>
+                  </button>
                 )}
               </div>
             </div>
@@ -193,11 +208,11 @@ export default function DocEditorPage() {
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 flex">
+        <div className="flex-1 flex overflow-hidden">
           {/* Document Editor */}
           <div className="flex-1 flex flex-col">
-            <div className="flex-1 bg-white text-black m-6 rounded-2xl shadow-xl border border-slate-200/60 overflow-hidden">
-              <div className="h-full p-8">
+            <div className="flex-1 bg-white text-black m-3 sm:m-6 rounded-2xl shadow-xl border border-slate-200/60 overflow-hidden">
+              <div className="h-full p-4 sm:p-8">
                 <JoditEditor
                   ref={editorRef}
                   value={content}
@@ -228,9 +243,9 @@ export default function DocEditorPage() {
             </div>
           </div>
 
-          {/* Sidebar */}
+          {/* Sidebar - Desktop */}
           {doc && user && doc.owner === user._id && (
-            <div className="w-80 bg-white/60 backdrop-blur-sm border-l border-slate-200/60">
+            <div className="hidden sm:block w-80 bg-white/60 backdrop-blur-sm border-l border-slate-200/60">
               <div className="p-6 space-y-6">
                 {/* Share Section */}
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-200/60">
@@ -348,6 +363,64 @@ export default function DocEditorPage() {
                     </div>
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* Sidebar - Mobile */}
+          {doc && user && doc.owner === user._id && (
+            <div className={`fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 transition-opacity duration-300 ${isSidebarOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+              <div className={`absolute inset-y-0 right-0 w-full max-w-sm bg-white shadow-xl transform transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                <div className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-semibold text-slate-900">Share Document</h2>
+                    <button
+                      onClick={() => setIsSidebarOpen(false)}
+                      className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                    >
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  <form onSubmit={handleShare} className="space-y-4">
+                    <div>
+                      <input
+                        type="email"
+                        value={shareEmail}
+                        onChange={e => setShareEmail(e.target.value)}
+                        placeholder="Enter email address"
+                        className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 text-black focus:ring-blue-500 focus:border-transparent transition-colors"
+                        required
+                      />
+                    </div>
+                    
+                    <div>
+                      <select
+                        value={sharePermission}
+                        onChange={e => setSharePermission(e.target.value)}
+                        className="w-full px-4 py-3 text-black border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
+                      >
+                        <option value="viewer">Can view</option>
+                        <option value="editor">Can edit</option>
+                      </select>
+                    </div>
+                    
+                    <button
+                      type="submit"
+                      className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-indigo-700 transform hover:scale-[1.02] transition-all shadow-lg"
+                    >
+                      Share Document
+                    </button>
+                    
+                    {shareMsg && (
+                      <div className={`text-sm font-medium ${shareMsg.includes('shared') ? 'text-green-600' : 'text-red-600'} bg-${shareMsg.includes('shared') ? 'green' : 'red'}-50 px-3 py-2 rounded-lg border border-${shareMsg.includes('shared') ? 'green' : 'red'}-200`}>
+                        {shareMsg}
+                      </div>
+                    )}
+                  </form>
+                </div>
               </div>
             </div>
           )}
