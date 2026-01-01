@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "jodit-react": "^5.2.19",
-    "next": "15.3.3",
+    "next": "15.3.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "socket.io": "^4.8.1",
